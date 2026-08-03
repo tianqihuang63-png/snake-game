@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>贪吃蛇</title>
+<style>
+body{display:flex;flex-direction:column;align-items:center;background:#222;color:#eee;font-family:sans-serif;margin:0;padding:12px;touch-action:none}
+canvas{background:#111;border:2px solid #555;max-width:96vw;height:auto}
+#hud{display:flex;gap:16px;margin:8px 0;font-size:15px}
+#tip{color:#888;font-size:13px;margin-top:10px}
+button{background:#3e6;border:0;padding:8px 18px;border-radius:6px;font-size:15px}
+</style>
+</head>
+<body>
+<h2>贪吃蛇</h2>
+<div id="hud"><span>得分：<b id="score">0</b></span><span>最高：<b id="best">0</b></span><span id="state"></span></div>
+<canvas id="cv" width="400" height="400"></canvas>
+<p><button id="pauseBtn">暂停 / 继续</button></p>
+<p id="tip">电脑：方向键移动，空格暂停　|　手机：屏幕滑动控制</p>
+<script>
+const G=20,N=20,SPEED=150;
+const ctx=document.getElementById('cv').getContext('2d');
+const S=document.getElementById('score'),B=document.getElementById('best'),T=document.getElementById('state');
+let snake,dir,nextDir,food,score,timer,paused=false;
+let best=0; try{best=+(localStorage.getItem('snakeBest')||0)}catch(e){}
+B.textContent=best;
+function init(){snake=[{x:10,y:10}];dir={x:1,y:0};nextDir=dir;score=0;paused=false;S.textContent=0;T.textContent='';placeFood();clearInterval(timer);timer=setInterval(loop,SPEED);draw()}
+function placeFood(){do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(s=>s.x===food.x&&s.y===food.y))}
+function gameOver(){clearInterval(timer);
+ if(score>best){best=score;try{localStorage.setItem('snakeBest',best)}catch(e){}B.textContent=best;setTimeout(()=>alert('新纪录！得分：'+score),30)}
+ else setTimeout(()=>alert('游戏结束！得分：'+score),30);
+ setTimeout(init,60)}
+function loop(){if(paused)return;dir=nextDir;
+ const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+ if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y))return gameOver();
+ snake.unshift(h);
+ if(h.x===food.x&&h.y===food.y){score++;S.textContent=score;placeFood()}else snake.pop();
+ draw()}
+function draw(){ctx.fillStyle='#111';ctx.fillRect(0,0,400,400);
+ ctx.fillStyle='#e33';ctx.fillRect(food.x*G,food.y*G,G-1,G-1);
+ snake.forEach((s,i)=>{ctx.fillStyle=i===0?'#8f8':'#3e6';ctx.fillRect(s.x*G,s.y*G,G-1,G-1)})}
+function turn(m){if(m.x===-dir.x&&m.y===-dir.y)return;nextDir=m}
+function togglePause(){paused=!paused;T.textContent=paused?'⏸ 已暂停':''}
+document.addEventListener('keydown',e=>{
+ if(e.key===' '){togglePause();e.preventDefault();return}
+ const m={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0}}[e.key];
+ if(!m)return;turn(m);e.preventDefault()});
+document.getElementById('pauseBtn').addEventListener('click',togglePause);
+let sx=0,sy=0;
+document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{
+ const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+ if(Math.abs(dx)<20&&Math.abs(dy)<20)return;
+ turn(Math.abs(dx)>Math.abs(dy)?{x:dx>0?1:-1,y:0}:{x:0,y:dy>0?1:-1})},{passive:true});
+init();
+</script>
+</body>
+</html>
